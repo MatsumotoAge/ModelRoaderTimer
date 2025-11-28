@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1分50秒タイマー</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #222; /* 通常時の背景：ダークグレー */
+            color: #fff;
+            transition: background-color 0.2s;
+        }
+
+        /* 点滅用のアニメーション */
+        @keyframes flash-animation {
+            0% { background-color: #ff0000; }
+            50% { background-color: #222; }
+            100% { background-color: #ff0000; }
+        }
+
+        .flashing {
+            animation: flash-animation 0.8s infinite;
+        }
+
+        #timer {
+            font-size: 8rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums; /* 数字の幅を固定してブレを防ぐ */
+            margin-bottom: 40px;
+        }
+
+        #actionButton {
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        #actionButton:active {
+            transform: scale(0.98);
+        }
+
+        /* 待機状態（点滅中）のボタンデザイン */
+        .btn-alert {
+            background-color: #fff !important;
+            color: #d32f2f !important;
+            font-weight: bold;
+            border: 4px solid #d32f2f !important;
+        }
+
+        .status-text {
+            margin-top: 20px;
+            color: #aaa;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="timer">01:50</div>
+    <button id="actionButton" onclick="handleButtonClick()">スタート</button>
+    <div class="status-text" id="statusText">準備ができたらスタートしてください</div>
+
+    <script>
+        let countdown;
+        const defaultTime = 110; // 1分50秒 = 110秒
+        let timeLeft = defaultTime;
+        let isRunning = false;
+        let isFinished = false;
+
+        const timerDisplay = document.getElementById('timer');
+        const actionButton = document.getElementById('actionButton');
+        const statusText = document.getElementById('statusText');
+        const body = document.body;
+
+        function updateDisplay(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            // ゼロ埋めして表示 (例: 01:05)
+            timerDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function handleButtonClick() {
+            if (isFinished) {
+                // 点滅中：リセットして再スタート
+                resetAndStart();
+            } else if (isRunning) {
+                // 動作中：今のところ何もしない（停止ボタンが必要ならここに追加）
+                // 誤操作防止のため、あえて停止機能はつけていません
+            } else {
+                // 初期状態：スタート
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            clearInterval(countdown);
+            isRunning = true;
+            isFinished = false;
+            
+            // デザインを稼働中に戻す
+            body.classList.remove('flashing');
+            actionButton.classList.remove('btn-alert');
+            actionButton.textContent = '計測中...';
+            actionButton.style.opacity = "0.5"; // 誤操作防止のため少し暗く
+            actionButton.disabled = true; // 誤操作防止のためボタン無効化
+            statusText.textContent = '1分50秒後に画面が点滅します';
+
+            const now = Date.now();
+            const then = now + timeLeft * 1000;
+
+            countdown = setInterval(() => {
+                const secondsLeft = Math.round((then - Date.now()) / 1000);
+
+                if (secondsLeft < 0) {
+                    clearInterval(countdown);
+                    timerFinished();
+                    return;
+                }
+
+                updateDisplay(secondsLeft);
+            }, 1000);
+        }
+
+        function timerFinished() {
+            isRunning = false;
+            isFinished = true;
+            timeLeft = defaultTime; // 次回用に時間を戻す
+
+            // 画面点滅開始
+            body.classList.add('flashing');
+            
+            // ボタンを「モデルを温めました」モードに変更
+            actionButton.textContent = 'モデルを温めました (次へ)';
+            actionButton.className = 'btn-alert'; // デザイン変更
+            actionButton.style.opacity = "1";
+            actionButton.disabled = false;
+            
+            statusText.textContent = '時間が来ました！ボタンを押して次のサイクルへ';
+            updateDisplay(0);
+        }
+
+        function resetAndStart() {
+            // 点滅を止めて即座に再スタート
+            body.classList.remove('flashing');
+            startTimer();
+        }
+
+        // 初期表示
+        updateDisplay(defaultTime);
+    </script>
+</body>
+</html>
